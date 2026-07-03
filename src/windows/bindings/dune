@@ -8,12 +8,7 @@ let is_windows =
   | _os -> false
 
 let () =
-  if not is_windows then
-    Printf.ksprintf send ""
-  else
-    Printf.ksprintf send "%s"
-    {|
-
+  let common_stanzas = {|
 (library
  (name win_types)
  (public_name directories.win_types)
@@ -32,16 +27,22 @@ let () =
  (name gen_functions)
  (modules gen_functions)
  (libraries win_functions_functor ctypes ctypes.stubs))
+|} in
 
+  if not is_windows then
+    Printf.ksprintf send "%s" common_stanzas
+  else
+    Printf.ksprintf send "%s %s" common_stanzas
+      {|
 (rule
  (target win_functions_c_stubs.c)
  (deps gen_functions.exe)
- (action (with-stdout-to %{target} (run %{deps} c))))
+ (action (with-stdout-to %{target} (run ./gen_functions.exe c))))
 
 (rule
  (target win_functions_stubs.ml)
  (deps gen_functions.exe)
- (action (with-stdout-to %{target} (run %{deps} ml))))
+ (action (with-stdout-to %{target} (run ./gen_functions.exe ml))))
 
 (library
  (name win_functions)
@@ -51,5 +52,4 @@ let () =
  (foreign_stubs (language c) (names win_functions_c_stubs))
  (c_library_flags (:standard -lkernel32 -lshell32))
  (wrapped false))
-
 |}
